@@ -57,8 +57,6 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-The application opens at `http://localhost:8501`. Upload one or more FASTA files and click **Start analysis**, or click **Load example data**. The results are organised in six tabs: Overview, Quality control, Sequence table (with
-segregation charts), Sequence viewer, Export and report, and Methods.
 
 ### Step-by-step guide
 
