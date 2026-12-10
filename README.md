@@ -203,7 +203,7 @@ Bug reports and suggestions are welcome through GitHub Issues. Please include th
 
 ## Author
 
-**Jeevitha C M** · PhD Research Scholar, Genomics and Bioinformatics, SRM Institute of Science and Technology, Chennai · Founder, [Biovagon](https://biovagon.org)
+**Jeevitha C M** · Founder, [Biovagon](https://biovagon.org), India · ORCID [0000-0002-5127-1455](https://orcid.org/0000-0002-5127-1455)
 
 ## License
 
