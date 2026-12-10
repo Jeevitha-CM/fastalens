@@ -154,13 +154,13 @@ def custom_classes(values, low, high, n_classes, whole_numbers=False):
     edges = [low + width * i for i in range(n_classes + 1)]
     labels = []
     for start, end in zip(edges[:-1], edges[1:]):
-        if whole_numbers:
+        if whole_numbers and width >= 1:    # narrower classes need decimals, or their labels would repeat
             labels.append(f"{start:,.0f}–{end:,.0f}")
         else:
             labels.append(f"{start:,.2f}–{end:,.2f}")
     edges[-1] = edges[-1] + 1e-9            # so that the maximum value itself is included in the last class
     inside = values.where(values.between(low, high))
-    return pd.cut(inside, bins=edges, labels=labels, right=False)
+    return pd.cut(inside, bins=edges, labels=labels, right=False, ordered=False)
 
 
 def count_values(values, top=None):

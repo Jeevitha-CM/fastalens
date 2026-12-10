@@ -11,12 +11,13 @@ from Bio import SeqIO
 from Bio.Data.CodonTable import TranslationError
 from Bio.Seq import Seq
 
+from blast_tools import BLAST_COLUMNS, DATABASES, NO_HIT, add_to_table, run_blastp
 from header_parser import parse_header
 from segmentation import (CHART_DESCRIPTIONS, available_charts, classify, count_groups, count_values,
                           custom_classes, custom_features, is_ordered, selection_mask)
-from sequence_tools import analyse_sequence, calculate_n50
+from sequence_tools import analyse_sequence, calculate_n50, longest_orf
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 EXAMPLE_FILES = ["data/human_mrna.fasta", "data/hbb_proteins.fasta"]
 
 st.set_page_config(page_title="FastaLens", layout="wide")
@@ -265,6 +266,9 @@ if st.session_state.get("table_key") != table_key:
             table["Duplicate"] = table["Sequence"].str.upper().duplicated(keep=False)
             table["Duplicate ID"] = table.duplicated(subset=["Source file", "ID"], keep=False)
 
+            # Put back the BLAST results that were already found for these sequences.
+            table = add_to_table(table, st.session_state.get("blast_results", {}))
+
     st.session_state["table"] = table
     st.session_state["errors"] = errors
     st.session_state["file_info"] = pd.DataFrame(file_rows)
@@ -327,7 +331,7 @@ view = table[
 
 if search:
     found = pd.Series(False, index=view.index)
-    for column in ["ID", "Description", "Gene", "Organism"]:
+    for column in ["ID", "Description", "Gene", "Organism", "BLAST protein", "BLAST organism"]:
         if column in view.columns:
             matches = view[column].fillna("").astype(str).str.contains(search, case=False, regex=False)
             found = found | matches
@@ -470,7 +474,12 @@ with tab_table:
             st.session_state["chart_reset"] = reset_number + 1
             st.rerun()
 
-    st.dataframe(view.drop(columns=["Header", "Sequence"]).dropna(axis=1, how="all"), hide_index=True, height=420)
+    display_table = view.drop(columns=["Header", "Sequence"]).dropna(axis=1, how="all")
+    if "BLAST protein" in display_table.columns:
+        # Show the ID and the BLAST result first, so that they are visible without scrolling.
+        front = ["ID"] + [column for column in BLAST_COLUMNS if column in display_table.columns]
+        display_table = display_table[front + [c for c in display_table.columns if c not in front]]
+    st.dataframe(display_table, hide_index=True, height=420)
     caption(f"{len(view):,} sequences shown.")
 
     # ---------- segregation charts ----------
@@ -582,7 +591,12 @@ with tab_viewer:
     options = ["Original sequence"]
     if selected["Type"] == "DNA/RNA":
         options = options + ["Reverse complement", "Translation"]
-        if pd.notna(selected.get("ORF protein")):
+        orf_protein = selected.get("ORF protein")
+        if pd.isna(orf_protein) and selected["Invalid characters"] == 0:
+            # ORF prediction is off for large files, so find the ORF of this one sequence now.
+            orf = longest_orf(sequence)
+            orf_protein = orf["ORF protein"] if orf else None
+        if pd.notna(orf_protein):
             options.append("Longest ORF protein")
     display_mode = st.radio("Display", options, horizontal=True)
 
@@ -604,9 +618,37 @@ with tab_viewer:
             st.warning("This sequence contains characters that cannot be translated. Showing the original sequence.")
             shown = sequence
     elif display_mode == "Longest ORF protein":
-        shown = selected["ORF protein"]
+        shown = orf_protein
     else:
         shown = sequence
+
+    # ---------- BLASTp (only for proteins) ----------
+    if display_mode == "Longest ORF protein" or selected["Type"] == "Protein":
+        blast_results = st.session_state.setdefault("blast_results", {})
+        with st.container(border=True):
+            st.markdown("**Identify this protein with NCBI BLASTp**")
+            database_name = st.selectbox("Database", list(DATABASES))
+            st.caption("Clicking the button sends this one protein to NCBI. It usually takes one to a few minutes; "
+                       "keep this page open. NCBI slows down users who run more than 100 searches a day.")
+            if st.button("Run BLASTp", type="primary"):
+                try:
+                    with st.spinner("Waiting for NCBI..."):
+                        hits = run_blastp(shown, DATABASES[database_name])
+                except Exception as error:      # no internet, NCBI busy, unreadable answer
+                    st.error(f"BLASTp did not finish: {error}. Please try again later.")
+                else:
+                    blast_results[selected["Sequence"]] = hits
+                    st.session_state["table"] = add_to_table(table, {selected["Sequence"]: hits})
+                    st.rerun()
+
+            if selected["Sequence"] in blast_results:
+                hits = blast_results[selected["Sequence"]]
+                if hits:
+                    st.success(f"Best match: {hits[0]['BLAST protein']} ({hits[0]['BLAST organism']}). "
+                               "Added to the sequence table.")
+                    st.dataframe(pd.DataFrame(hits), hide_index=True)
+                else:
+                    st.info(f"{NO_HIT} (E-value 1e-5 or better). Added to the sequence table.")
 
     viewer_left, viewer_right = st.columns([3, 2])
 
@@ -728,6 +770,10 @@ ORFs without a stop codon are reported as incomplete. The longest ORF is not nec
 In the sequence viewer, frames +1 to +3 start at positions 1 to 3 of the input sequence, and frames -1 to -3 start
 at positions 1 to 3 of its reverse complement.
 
+**BLASTp.** On request, the displayed protein is sent to the NCBI BLAST server and compared with Swiss-Prot or nr
+(E-value cut-off 1e-5, five hits kept). The best hit is written to the table. Identity and coverage are those of the
+best aligned region. A hit suggests similarity; it does not prove function.
+
 **Protein properties.** Molecular weight, isoelectric point, GRAVY and instability index were computed
 with Biopython ProtParam after removal of non-standard residues (X, B, Z, *).
 
@@ -760,6 +806,7 @@ equal-width classes, or counts the most frequent values of a categorical feature
 file, all filter settings, quality-control results and summary statistics, to support reproducibility and audit.
 
 **References**
+- Altschul SF *et al.* (1990) Basic local alignment search tool. *Journal of Molecular Biology* 215:403–410.
 - Cock PJA *et al.* (2009) Biopython: freely available Python tools for computational molecular biology and bioinformatics. *Bioinformatics* 25:1422–1423.
 - Grabherr MG *et al.* (2011) Full-length transcriptome assembly from RNA-Seq data without a reference genome. *Nature Biotechnology* 29:644–652.
 - Kyte J, Doolittle RF (1982) A simple method for displaying the hydropathic character of a protein. *Journal of Molecular Biology* 157:105–132.
@@ -767,4 +814,4 @@ file, all filter settings, quality-control results and summary statistics, to su
 - Bjellqvist B *et al.* (1993) The focusing positions of polypeptides in immobilized pH gradients can be predicted from their amino acid sequences. *Electrophoresis* 14:1023–1031.
 """)
 
-st.markdown(f'<div class="app-footer">FastaLens v{VERSION} · Jeevitha C M ·  · All processing runs locally; sequences are not sent to any external server.</div>', unsafe_allow_html=True)
+st.markdown(f'<div class="app-footer">FastaLens v{VERSION} · Jeevitha C M ·  · Sequences are processed within the app. A protein is sent to NCBI only when you click Run BLASTp.</div>', unsafe_allow_html=True)
