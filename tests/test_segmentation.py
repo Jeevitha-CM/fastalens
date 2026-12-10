@@ -1,6 +1,6 @@
 import pandas as pd
 
-from segmentation import classify, count_groups, custom_classes, selection_mask
+from segmentation import classify, count_groups, custom_classes, longest_isoforms, selection_mask
 
 
 def small_table():
@@ -57,3 +57,20 @@ def test_custom_classes_when_all_values_are_equal():
     # happens when a search leaves only one sequence
     classes = custom_classes(pd.Series([615]), 615, 616, 5, whole_numbers=True)
     assert classes.notna().all()
+
+
+def test_longest_isoform_keeps_other_sequences_and_separates_files():
+    table = pd.DataFrame({
+        "ID": ["t1", "t2", "other1", "other2", "t3"],
+        "Source file": ["a", "a", "a", "a", "b"],
+        "Format": ["Trinity", "Trinity", "Generic", "Generic", "Trinity"],
+        "Gene": ["g1", "g1", None, None, "g1"],
+        "Length": [300, 400, 100, 110, 200],
+    })
+    assert longest_isoforms(table)["ID"].tolist() == ["t2", "other1", "other2", "t3"]
+
+
+def test_longest_isoform_tie_keeps_the_first():
+    table = pd.DataFrame({"ID": ["x", "y"], "Source file": ["a", "a"], "Format": ["Trinity"] * 2,
+                          "Gene": ["g", "g"], "Length": [300, 300]})
+    assert longest_isoforms(table)["ID"].tolist() == ["x"]

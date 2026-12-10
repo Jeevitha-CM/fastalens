@@ -1,3 +1,5 @@
+import pytest
+
 from header_parser import parse_header
 
 
@@ -35,3 +37,22 @@ def test_ncbi_protein_header_organism_in_brackets():
 def test_generic_header():
     info = parse_header(">my_sequence_1")
     assert info == {"ID": "my_sequence_1", "Format": "Generic"}
+
+
+@pytest.mark.parametrize("seq_id, cluster, gene, isoform", [
+    ("TRINITY_DN10_c0_g1_i2", "DN10", "TRINITY_DN10_c0_g1", "i2"),
+    ("TRINITY_GG_10_c0_g1_i2", "GG_10", "TRINITY_GG_10_c0_g1", "i2"),
+    ("TR10|c0_g1_i2", "TR10", "TR10|c0_g1", "i2"),
+    ("c10_g1_i2", "c10", "c10_g1", "i2"),
+    ("comp10_c0_seq2", "comp10", "comp10_c0", "seq2"),
+    ("TRINITY_DN10_c0_g1_i2.p1", "DN10", "TRINITY_DN10_c0_g1", "i2"),
+])
+def test_all_trinity_styles(seq_id, cluster, gene, isoform):
+    info = parse_header(seq_id + " len=300")
+    assert info["Format"] == "Trinity"
+    assert (info["Cluster"], info["Gene"], info["Isoform"]) == (cluster, gene, isoform)
+
+
+def test_names_that_only_look_like_trinity():
+    for seq_id in ["TRINITY_sample", "comp10", "c10_g1", "comp1_c0_seq1_extra"]:
+        assert parse_header(seq_id)["Format"] == "Generic"
