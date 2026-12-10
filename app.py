@@ -14,10 +14,10 @@ from Bio.Seq import Seq
 from blast_tools import BLAST_COLUMNS, DATABASES, NO_HIT, add_to_table, load_results, run_blastp, save_results
 from header_parser import parse_header
 from segmentation import (CHART_DESCRIPTIONS, available_charts, classify, count_groups, count_values,
-                          custom_classes, custom_features, is_ordered, selection_mask)
+                          custom_classes, custom_features, is_ordered, longest_isoforms, selection_mask)
 from sequence_tools import analyse_sequence, calculate_n50, longest_orf
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 EXAMPLE_FILES = ["data/human_mrna.fasta", "data/hbb_proteins.fasta"]
 
 st.set_page_config(page_title="FastaLens", layout="wide")
@@ -338,7 +338,7 @@ if search:
     view = view[found]
 
 if unigenes_only:
-    view = view.sort_values("Length", ascending=False).drop_duplicates(subset="Gene")
+    view = longest_isoforms(view)
 
 if exclude_flagged:
     view = view[view["Flags"] == ""]
@@ -827,7 +827,7 @@ length < 200, 200–499, 500–999, 1,000–1,999, 2,000–4,999 and ≥ 5,000; 
 a chart restricts all results to the selected groups. Custom segregation divides a user-defined range of a numeric feature into
 equal-width classes, or counts the most frequent values of a categorical feature.
 
-**Longest isoform per gene.** For each Trinity gene identifier, only the longest transcript is retained.
+**Longest isoform per gene.** For each Trinity gene identifier in each file, only the longest transcript is retained. Sequences that are not from Trinity are kept.
 
 **Analysis report.** The HTML report records the date and time, software version, SHA-256 checksum of each input
 file, all filter settings, quality-control results and summary statistics, to support reproducibility and audit.

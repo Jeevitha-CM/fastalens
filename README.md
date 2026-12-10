@@ -25,7 +25,7 @@ FastaLens brings these steps together in one application that can run on the use
 | **Six-frame ORF prediction** | Longest open reading frame per nucleotide sequence on both strands, with 1-based coordinates, completeness and translated protein |
 | **Input quality control** | Rejects FASTQ, GenBank and corrupt gzip files with clear messages; reports duplicate IDs, duplicate sequences, IUPAC ambiguity codes, invalid characters, fragments, missing or incomplete ORFs and internal stop codons |
 | **Search, filter and sort** | Search by ID, gene, organism or description; filter by molecule type, header format, source file, length and quality; sort by any column |
-| **Trinity support** | Gene and isoform counts and extraction of the longest isoform per gene |
+| **Trinity support** | Reads current, genome-guided and older Trinity names; gene and isoform counts and extraction of the longest isoform per gene |
 | **Multi-file comparison** | Upload several files (plain or `.gz`), then start the analysis with one click and compare them side by side |
 | **Example data** | One click loads human mRNAs and haemoglobin proteins to explore the application |
 | **Sequence viewer** | Original sequence, reverse complement, translation in any of six frames, longest ORF protein, and residue composition |
@@ -110,7 +110,7 @@ calculation can be tested without a browser and reused in other projects.
 python -m pytest -v
 ```
 
-33 tests cover BLAST result reading, header parsing for all supported formats, molecule-type detection, GC content, N50, character
+42 tests cover BLAST result reading, header parsing for all supported formats, molecule-type detection, GC content, N50, character
 validation, ORF coordinates on both strands, quality flags, segregation class boundaries, and agreement with
 reference annotations (below).
 
@@ -188,6 +188,7 @@ Cloud: use it only with public data, never with patient or unpublished sequences
 
 | Version | Date | Changes |
 |---|---|---|
+| 1.2.1 | December 2026 | Reads all Trinity naming styles; fixed a crash with genome-guided Trinity files; "longest isoform per gene" keeps non-Trinity sequences and treats each file separately |
 | 1.2.0 | December 2026 | Save and reload BLAST results; updated documentation |
 | 1.1.0 | December 2026 | NCBI BLASTp search; sequence viewer opens every sequence; fixed a crash when one sequence was selected |
 | 1.0.0 | November 2026 | First release: multi-format header parsing, sequence and protein analysis, six-frame ORF prediction, input QC, segregation charts with click-to-filter and custom segregation, sequence viewer, exports and auditable HTML report |

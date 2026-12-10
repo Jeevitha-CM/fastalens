@@ -138,6 +138,14 @@ def selection_mask(segments, flags, chart, groups):
 
 NUMERIC_FEATURES = ["Length", "GC%", "N%", "ORF length (aa)", "MW (kDa)", "pI", "GRAVY",
                     "Instability index", "Ambiguous bases"]
+def longest_isoforms(table):
+    """Keep the longest transcript of each Trinity gene in each file. All other sequences are kept as they are."""
+    is_trinity = table["Format"] == "Trinity"
+    longest = (table[is_trinity].sort_values("Length", ascending=False, kind="stable")
+               .drop_duplicates(subset=["Source file", "Gene"]))
+    return table[~is_trinity | table.index.isin(longest.index)]
+
+
 CATEGORY_FEATURES = ["Type", "Format", "Source file", "Organism", "Gene", "Database", "Molecule",
                      "ORF strand", "Isoform"]
 

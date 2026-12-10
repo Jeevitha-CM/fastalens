@@ -12,10 +12,19 @@ REFSEQ_TYPES = {
 UNIPROT_LABELS = {"OS": "Organism", "OX": "Taxon ID", "GN": "Gene", "PE": "Evidence level", "SV": "Version"}
 
 
+# The naming styles Trinity has used over the years. Each has three groups: cluster, gene number, isoform.
+TRINITY_PATTERNS = [
+    r"^TRINITY_(DN\d+|GG_\d+)_(c\d+_g\d+)_(i\d+)",    # TRINITY_DN10_c0_g1_i1 and genome-guided TRINITY_GG_10_c0_g1_i1
+    r"^(TR\d+)\|(c\d+_g\d+)_(i\d+)",                  # TR10|c0_g1_i1
+    r"^(c\d+)_(g\d+)_(i\d+)(?:\.p\d+)?$",             # c10_g1_i1
+    r"^(comp\d+)_(c\d+)_(seq\d+)(?:\.p\d+)?$",        # comp10_c0_seq1
+]
+
+
 # ---------- PART B: the detective ----------
 
 def detect_format(seq_id):
-    if seq_id.startswith("TRINITY_"):
+    if any(re.match(pattern, seq_id) for pattern in TRINITY_PATTERNS):
         return "Trinity"
     if seq_id.startswith("sp|") or seq_id.startswith("tr|"):
         return "UniProt"
@@ -27,11 +36,13 @@ def detect_format(seq_id):
 # ---------- PART C: one specialist reader per database ----------
 
 def read_trinity(seq_id, info):
-    parts = seq_id.split("_")
-    if len(parts) == 5:
-        info["Cluster"] = parts[1]
-        info["Gene"] = "_".join(parts[0:4])
-        info["Isoform"] = parts[4]
+    for pattern in TRINITY_PATTERNS:
+        found = re.match(pattern, seq_id)
+        if found:
+            info["Cluster"] = found.group(1)
+            info["Gene"] = seq_id[:found.end(2)]        # everything up to the end of the gene number
+            info["Isoform"] = found.group(3)
+            return
 
 
 def read_uniprot(seq_id, info):
