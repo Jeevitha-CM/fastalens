@@ -1,6 +1,6 @@
 import pandas as pd
 
-from segmentation import classify, count_groups, selection_mask
+from segmentation import classify, count_groups, custom_classes, selection_mask
 
 
 def small_table():
@@ -47,9 +47,13 @@ def test_click_selection_mask():
 
 
 def test_custom_classes_equal_width_and_range():
-    from segmentation import custom_classes
     values = pd.Series([0, 10, 25, 60, 100, 150])
     classes = custom_classes(values, 0, 100, 4, whole_numbers=True)
     # 100 (the maximum of the range) is kept in the last class; 150 is outside the range
     assert classes.iloc[:5].astype(str).tolist() == ["0–25", "0–25", "25–50", "50–75", "75–100"]
     assert pd.isna(classes.iloc[5])
+
+def test_custom_classes_when_all_values_are_equal():
+    # happens when a search leaves only one sequence
+    classes = custom_classes(pd.Series([615]), 615, 616, 5, whole_numbers=True)
+    assert classes.notna().all()
