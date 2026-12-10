@@ -1,8 +1,9 @@
 from io import StringIO
 
 import pandas as pd
+import pytest
 
-from blast_tools import NO_HIT, add_to_table, read_hits, split_title
+from blast_tools import NO_HIT, add_to_table, load_results, read_hits, save_results, split_title
 
 HIT = """<Hit><Hit_num>1</Hit_num><Hit_id>sp|P68871.2|</Hit_id>
 <Hit_def>RecName: Full=Hemoglobin subunit beta; AltName: Full=Beta-globin [Homo sapiens]</Hit_def>
@@ -48,3 +49,14 @@ def test_table_only_changes_matching_rows():
     table = add_to_table(table, {"ATG": hits, "CCC": []})
     assert table["BLAST protein"].tolist()[:2] == ["Hemoglobin subunit beta", NO_HIT]
     assert table["BLAST protein"].isna().tolist() == [False, False, True]
+
+
+def test_saved_results_can_be_reloaded():
+    results = {"ATG": read_hits(blast_xml(HIT), "swissprot"), "CCC": []}
+    assert load_results(save_results(results).encode()) == results
+
+
+def test_wrong_file_is_rejected():
+    for wrong in [b"hello", b"[1, 2]", b'{"a": 5}', b"\xff\xfe\x00"]:
+        with pytest.raises(ValueError):
+            load_results(wrong)
