@@ -548,11 +548,33 @@ with tab_table:
 with tab_viewer:
     st.subheader("Sequence viewer")
 
-    candidate_ids = view["ID"].head(1000).tolist()
-    if len(view) > 1000:
-        st.caption("The list shows the first 1,000 sequences of the current view. Use the search box to narrow it.")
-    selected_id = st.selectbox("Select a sequence", candidate_ids)
-    selected = view[view["ID"] == selected_id].iloc[0]
+    PAGE_SIZE = 1000
+    find_text = st.text_input("Find a sequence", placeholder="Type or paste an ID or any part of the header")
+    find_text = find_text.strip().lstrip(">")
+
+    matches = view
+    if find_text:
+        matches = view[view["Header"].str.contains(find_text, case=False, regex=False)]
+        # Put an exact ID match at the top of the list.
+        exact = matches["ID"].str.lower() == find_text.lower()
+        matches = pd.concat([matches[exact], matches[~exact]])
+        if matches.empty:
+            st.warning(f"No sequence in the current view matches '{find_text}'. "
+                       "Check the sidebar filters. Showing all sequences instead.")
+            matches = view
+
+    total_pages = (len(matches) - 1) // PAGE_SIZE + 1
+    page = 1
+    if total_pages > 1:
+        page = st.number_input(f"Page (1 to {total_pages:,}; {PAGE_SIZE:,} sequences per page)",
+                               min_value=1, max_value=total_pages, value=1)
+    start = (page - 1) * PAGE_SIZE
+    page_rows = matches.iloc[start: start + PAGE_SIZE]
+    st.caption(f"Listing {start + 1:,} to {start + len(page_rows):,} of {len(matches):,} sequences.")
+
+    selected_row = st.selectbox("Select a sequence", page_rows.index.tolist(),
+                                format_func=lambda row: view.at[row, "ID"])
+    selected = view.loc[selected_row]
     sequence = selected["Sequence"].upper()
 
     st.markdown(f"**Header:** `{selected['Header']}`")
