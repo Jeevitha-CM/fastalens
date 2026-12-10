@@ -4,6 +4,7 @@ blast_tools.py - sends one protein to NCBI BLASTp and reads the answer.
 No Streamlit here, so it can be tested without opening the app.
 """
 
+import json
 import re
 
 from Bio.Blast import NCBIWWW, NCBIXML
@@ -49,6 +50,28 @@ def run_blastp(protein, database="swissprot"):
     """Send one protein to NCBI and wait for the answer."""
     handle = NCBIWWW.qblast("blastp", database, protein.rstrip("*"), expect=1e-5, hitlist_size=5)
     return read_hits(handle, database)
+
+
+def save_results(results):
+    """Turn the results into text (JSON), so that they can be downloaded."""
+    return json.dumps(results, indent=1)
+
+
+def load_results(file_bytes):
+    """Read results saved earlier. Raises ValueError when the file is not a FastaLens BLAST file."""
+    problem = "this is not a FastaLens BLAST results file."
+    try:
+        data = json.loads(file_bytes)
+    except ValueError:
+        raise ValueError(problem)
+    if not isinstance(data, dict):
+        raise ValueError(problem)
+    results = {}
+    for sequence, hits in data.items():
+        if not isinstance(hits, list) or not all(isinstance(hit, dict) and "BLAST protein" in hit for hit in hits):
+            raise ValueError(problem)
+        results[sequence] = [{column: hit.get(column) for column in BLAST_COLUMNS} for hit in hits]
+    return results
 
 
 def add_to_table(table, results):

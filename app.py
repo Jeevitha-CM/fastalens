@@ -11,13 +11,13 @@ from Bio import SeqIO
 from Bio.Data.CodonTable import TranslationError
 from Bio.Seq import Seq
 
-from blast_tools import BLAST_COLUMNS, DATABASES, NO_HIT, add_to_table, run_blastp
+from blast_tools import BLAST_COLUMNS, DATABASES, NO_HIT, add_to_table, load_results, run_blastp, save_results
 from header_parser import parse_header
 from segmentation import (CHART_DESCRIPTIONS, available_charts, classify, count_groups, count_values,
                           custom_classes, custom_features, is_ordered, selection_mask)
 from sequence_tools import analyse_sequence, calculate_n50, longest_orf
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 EXAMPLE_FILES = ["data/human_mrna.fasta", "data/hbb_proteins.fasta"]
 
 st.set_page_config(page_title="FastaLens", layout="wide")
@@ -204,7 +204,7 @@ st.markdown(
 <div class="app-header">
 <div class="app-title">FastaLens <span class="app-version">v{VERSION}</span></div>
 <div class="app-subtitle">Parse, characterise, quality-check and export multi-FASTA files</div>
-<div class="app-tags"><span>Trinity</span><span>UniProt</span><span>NCBI RefSeq</span><span>Nucleotide and protein</span><span>Runs locally</span></div>
+<div class="app-tags"><span>Trinity</span><span>UniProt</span><span>NCBI RefSeq</span><span>Nucleotide and protein</span><span>NCBI BLASTp</span></div>
 </div>
 """,
     unsafe_allow_html=True,
@@ -665,6 +665,33 @@ with tab_viewer:
         chart = px.bar(composition, x="Residue", y="Frequency (%)", **CHART_STYLE)
         st.plotly_chart(chart)
         caption(f"Residue composition of the displayed sequence ({display_mode.lower()}, {len(shown):,} characters).")
+
+    # ---------- keep the BLAST results for next time ----------
+    with st.expander("Save or reload BLAST results"):
+        st.caption("BLAST results are lost when this page closes. Download them here, and upload the file next time. "
+                   "The file contains your sequences, so keep it private if they are unpublished.")
+        saved = st.session_state.get("blast_results", {})
+        if saved:
+            st.download_button(f"Download BLAST results ({len(saved):,} searched)", save_results(saved),
+                               file_name="fastalens_blast_results.json", mime="application/json")
+        else:
+            st.write("No BLAST results yet.")
+
+        results_file = st.file_uploader("Reload saved BLAST results", type=["json"])
+        if results_file and st.button("Reload results"):
+            try:
+                loaded = load_results(results_file.getvalue())
+            except ValueError as error:
+                st.error(f"{results_file.name}: {error}")
+            else:
+                found_here = int(pd.Series(list(loaded)).isin(table["Sequence"]).sum())
+                st.session_state["blast_results"] = {**saved, **loaded}
+                st.session_state["table"] = add_to_table(table, loaded)
+                st.session_state["reload_message"] = (f"Reloaded {len(loaded):,} results; {found_here:,} of them "
+                                                      "match sequences in the open files.")
+                st.rerun()
+        if "reload_message" in st.session_state:
+            st.success(st.session_state.pop("reload_message"))
 
 
 # ---------- SECTION 5: export and report ----------
