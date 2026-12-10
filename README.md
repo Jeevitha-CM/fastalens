@@ -1,5 +1,7 @@
 # FastaLens
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25038030.svg)](https://doi.org/10.5281/zenodo.25038030)
+
 **Parse, characterise, quality-check and export multi-FASTA files in an interactive web application.**
 
 FastaLens reads any FASTA file, separates the information hidden in its headers into columns, detects whether each
@@ -192,10 +194,10 @@ Cloud: use it only with public data, never with patient or unpublished sequences
 
 ## How to cite
 
-If you use FastaLens in your work, please cite the repository:
+If you use FastaLens in your work, please cite:
 
-> Jeevitha C M (2026). *FastaLens: an interactive application for parsing, characterising, quality-checking and
-> exporting multi-FASTA files.* Version 1.2.0. https://github.com/Jeevitha-CM/fastalens
+> Jeevitha, C. M. (2026). *FastaLens: an interactive application for parsing, characterising, quality-checking and
+> exporting multi-FASTA files.* Version 1.2.0. Zenodo. https://doi.org/10.5281/zenodo.25038031
 
 ## Contributing and feedback
 
@@ -204,6 +206,10 @@ Bug reports and suggestions are welcome through GitHub Issues. Please include th
 ## Author
 
 **Jeevitha C M** · Founder, [Biovagon](https://biovagon.org), India · ORCID [0000-0002-5127-1455](https://orcid.org/0000-0002-5127-1455)
+
+## Acknowledgements
+
+Parts of the code and documentation were developed with assistance from Claude (Anthropic).
 
 ## License
 

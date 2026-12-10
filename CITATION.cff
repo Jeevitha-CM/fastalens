@@ -9,6 +9,7 @@ authors:
     given-names: "C M"
     affiliation: "Biovagon, India"
     orcid: "https://orcid.org/0000-0002-5127-1455"
+doi: 10.5281/zenodo.25038031
 license: MIT
 repository-code: "https://github.com/Jeevitha-CM/fastalens"
 abstract: "FastaLens is an open-source web application that reads FASTA files, separates header information into columns, computes nucleotide and protein features, predicts open reading frames, flags quality problems, identifies single proteins with NCBI BLASTp, and exports clean datasets with an auditable report."
