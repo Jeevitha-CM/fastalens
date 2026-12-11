@@ -198,7 +198,7 @@ Cloud: use it only with public data, never with patient or unpublished sequences
 If you use FastaLens in your work, please cite:
 
 > Jeevitha, C. M. (2026). *FastaLens: an interactive application for parsing, characterising, quality-checking and
-> exporting multi-FASTA files.* Version 1.2.0. Zenodo. https://doi.org/10.5281/zenodo.25038031
+> exporting multi-FASTA files.* Version 1.2.1. Zenodo. https://doi.org/10.5281/zenodo.25038030
 
 ## Contributing and feedback
 
